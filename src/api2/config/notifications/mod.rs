@@ -182,6 +182,7 @@ pub fn get_values(
 
     for ty in [
         "acme",
+        "backup",
         "gc",
         "package-updates",
         "prune",

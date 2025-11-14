@@ -477,6 +477,7 @@ Ext.define('PBS.Utils', {
 
         Proxmox.Utils.overrideNotificationFieldValue({
             acme: gettext('ACME certificate renewal'),
+            backup: gettext('Backup job'),
             gc: gettext('Garbage collection'),
             'package-updates': gettext('Package updates are available'),
             prune: gettext('Prune job'),

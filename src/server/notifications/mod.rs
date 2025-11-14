@@ -23,7 +23,7 @@ const SPOOL_DIR: &str = concatcp!(pbs_buildcfg::PROXMOX_BACKUP_STATE_DIR, "/noti
 mod template_data;
 
 use template_data::{
-    AcmeErrTemplateData, CommonData, GcErrTemplateData, GcOkTemplateData,
+    AcmeErrTemplateData, CommonData, BackupErrTemplateData, BackupOkTemplateData, GcErrTemplateData, GcOkTemplateData,
     PackageUpdatesTemplateData, PruneErrTemplateData, PruneOkTemplateData, SyncErrTemplateData,
     SyncOkTemplateData, TapeBackupErrTemplateData, TapeBackupOkTemplateData, TapeLoadTemplateData,
     VerifyErrTemplateData, VerifyOkTemplateData,
@@ -151,6 +151,60 @@ pub struct TapeBackupJobSummary {
     pub duration: std::time::Duration,
     /// The labels of the used tapes of the backup job
     pub used_tapes: Option<Vec<String>>,
+}
+
+pub fn send_backup_status(
+    datastore: &str,
+    origin: &str,
+    path: &str,
+    result: &Result<(), Error>,
+) -> Result<(), Error> {
+    let metadata = HashMap::from([
+        ("datastore".into(), datastore.into()),
+        ("hostname".into(), proxmox_sys::nodename().into()),
+        ("type".into(), "backup".into()),
+    ]);
+
+    let notification = match result {
+        Ok(()) => {
+            let template_data = BackupOkTemplateData::new(datastore.to_string(), origin.to_string(), path.to_string());
+            Notification::from_template(
+                Severity::Info,
+                "backup-ok",
+                serde_json::to_value(template_data)?,
+                metadata,
+            )
+        }
+        Err(err) => {
+            let template_data = BackupErrTemplateData::new(datastore.to_string(), origin.to_string(), path.to_string(), format!("{err:#}"));
+            Notification::from_template(
+                Severity::Error,
+                "backup-err",
+                serde_json::to_value(template_data)?,
+                metadata,
+            )
+        }
+    };
+
+    let (email, notify, mode) = lookup_datastore_notify_settings(datastore);
+    match mode {
+        NotificationMode::LegacySendmail => {
+            let notify = notify.backup.unwrap_or(Notify::Always);
+
+            if notify == Notify::Never || (result.is_ok() && notify == Notify::Error) {
+                return Ok(());
+            }
+
+            if let Some(email) = email {
+                send_sendmail_legacy_notification(notification, &email)?;
+            }
+        }
+        NotificationMode::NotificationSystem => {
+            send_notification(notification)?;
+        }
+    }
+
+    Ok(())
 }
 
 pub fn send_gc_status(
@@ -593,6 +647,7 @@ pub fn lookup_datastore_notify_settings(
     let mut email = None;
 
     let notify = DatastoreNotify {
+        backup: None,
         gc: None,
         verify: None,
         sync: None,

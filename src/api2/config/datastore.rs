@@ -579,6 +579,7 @@ pub fn update_datastore(
         let value = DatastoreNotify::API_SCHEMA.parse_property_string(&notify_str)?;
         let notify: DatastoreNotify = serde_json::from_value(value)?;
         if let DatastoreNotify {
+            backup: None,
             gc: None,
             verify: None,
             sync: None,

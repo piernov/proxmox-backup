@@ -46,6 +46,63 @@ impl CommonData {
     }
 }
 
+/// Template data for the backup-ok template.
+#[derive(Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub struct BackupOkTemplateData {
+    /// Common properties.
+    #[serde(flatten)]
+    pub common: CommonData,
+    /// The datastore.
+    pub datastore: String,
+    /// The client
+    pub origin: String,
+    /// The backup destination
+    pub path: String,
+}
+
+impl BackupOkTemplateData {
+    /// Create new a new instance.
+    pub fn new(datastore: String, origin: String, path: String) -> Self {
+        Self {
+            common: CommonData::new(),
+            datastore,
+            origin,
+            path,
+        }
+    }
+}
+
+/// Template data for the backup-err template.
+#[derive(Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub struct BackupErrTemplateData {
+    /// Common properties.
+    #[serde(flatten)]
+    pub common: CommonData,
+    /// The datastore.
+    pub datastore: String,
+    /// The client
+    pub origin: String,
+    /// The backup destination
+    pub path: String,
+    /// The error that occured during the backup job.
+    pub error: String,
+}
+
+impl BackupErrTemplateData {
+    /// Create new a new instance.
+    pub fn new(datastore: String, origin: String, path: String, error: String) -> Self {
+        Self {
+            common: CommonData::new(),
+            datastore,
+            origin,
+            path,
+            error,
+        }
+    }
+}
+
 /// Template data for the gc-ok template.
 #[derive(Serialize)]
 #[serde(rename_all = "kebab-case")]

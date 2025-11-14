@@ -3,6 +3,10 @@ include ../defines.mk
 NOTIFICATION_TEMPLATES=						\
 	default/acme-err-body.txt.hbs			\
 	default/acme-err-subject.txt.hbs		\
+	default/backup-err-body.txt.hbs				\
+	default/backup-ok-body.txt.hbs				\
+	default/backup-err-subject.txt.hbs			\
+	default/backup-ok-subject.txt.hbs			\
 	default/gc-err-body.txt.hbs				\
 	default/gc-ok-body.txt.hbs				\
 	default/gc-err-subject.txt.hbs			\

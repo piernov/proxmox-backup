@@ -32,6 +32,8 @@ use pbs_tools::json::{required_array_param, required_integer_param, required_str
 
 use crate::api2::ExecInheritLogContext;
 
+use crate::server::send_backup_status;
+
 mod environment;
 use environment::*;
 
@@ -304,7 +306,7 @@ fn upgrade_to_backup_protocol(
                     }
                 };
 
-                match (res, env.ensure_finished()) {
+                let task_res = match (res, env.ensure_finished()) {
                     (Ok(_), Ok(())) => {
                         env.log("backup finished successfully");
                         verify(env);
@@ -340,7 +342,15 @@ fn upgrade_to_backup_protocol(
                         })?;
                         Err(err)
                     }
+                };
+
+                let client_ip = rpcenv.get_client_ip().map(|addr| addr.ip().to_string()).unwrap_or_default();
+                let path_str = format!("{path:?}");
+                if let Err(err) = send_backup_status(&store, &client_ip, &path_str, &task_res) {
+                    eprintln!("send backup notification failed: {err}");
                 }
+
+                task_res
             },
         )?;
 
